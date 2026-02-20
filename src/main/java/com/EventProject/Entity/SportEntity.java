@@ -3,6 +3,7 @@ package com.EventProject.Entity;
 
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -26,11 +27,13 @@ public class SportEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @NotBlank
+    @NotNull
     @Enumerated(EnumType.STRING)
     private ESport name;
 
-    
     @ManyToMany(mappedBy = "sport")
     private Set<UserEntity> user;
+
+    @NotNull
+    private Set<Integer> maxPlayers;
 }

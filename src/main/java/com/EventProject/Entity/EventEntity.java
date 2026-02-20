@@ -3,6 +3,7 @@ package com.EventProject.Entity;
 
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -12,6 +13,7 @@ import lombok.NoArgsConstructor;
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
+import java.time.LocalDateTime;
 import java.util.Set;
 
 /**
@@ -41,6 +43,10 @@ public class EventEntity {
     @NotBlank
     @Size(max = 50)
     private String location;
+
+    /** Fecha y hora para la que está programado el evento. Tras pasar, se borra automáticamente. */
+    @NotNull
+    private LocalDateTime eventDateTime;
 
     @ManyToOne
     @JoinColumn(name = "sport_id", nullable = false)

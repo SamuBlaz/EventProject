@@ -11,6 +11,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
+
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -76,6 +78,11 @@ public class EventController {
                     .body("La ubicación no puede exceder 50 caracteres. Longitud actual: " + eventDTO.getLocation().length());
         }
 
+        if (eventDTO.getEventDateTime() == null) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body("El campo 'eventDateTime' es obligatorio (formato ISO-8601, ej: 2026-02-20T14:30:00)");
+        }
+
         ESport sportEnum;
         try {
             sportEnum = ESport.valueOf(eventDTO.getDeporte().toUpperCase());
@@ -98,6 +105,7 @@ public class EventController {
                .title(eventDTO.getTitle())
                .description(eventDTO.getDescription())
                .location(eventDTO.getLocation())
+               .eventDateTime(eventDTO.getEventDateTime())
                .deporte(sport)
                .creator(creator)
                .build();
@@ -189,6 +197,14 @@ public class EventController {
                     .body("La ubicación no puede exceder 50 caracteres. Longitud actual: " + eventDTO.getLocation().length());
         }
 
+        LocalDateTime eventDateTime = eventDTO.getEventDateTime() != null
+                ? eventDTO.getEventDateTime()
+                : existingEvent.getEventDateTime();
+        if (eventDateTime == null) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body("El campo 'eventDateTime' es obligatorio");
+        }
+
         // Buscar el deporte si se proporciona uno nuevo
         SportEntity sport = existingEvent.getDeporte(); // Mantener el deporte original por defecto
         if (eventDTO.getDeporte() != null && !eventDTO.getDeporte().isBlank()) {
@@ -212,6 +228,7 @@ public class EventController {
                 .title(eventDTO.getTitle())
                 .description(eventDTO.getDescription())
                 .location(eventDTO.getLocation())
+                .eventDateTime(eventDateTime)
                 .creator(existingEvent.getCreator()) // Mantener el creador original
                 .deporte(sport)
                 .build();

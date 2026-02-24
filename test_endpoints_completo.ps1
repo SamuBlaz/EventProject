@@ -216,6 +216,7 @@ if ($token1) {
         title = "Partido de Fútbol"
         description = "Partido amistoso en el parque"
         location = "Parque Central"
+        eventDateTime = "2026-12-31T18:00:00"
         deporte = "FUTBOL"
     }
     
@@ -233,6 +234,7 @@ if ($token1) {
             title = "Torneo de Baloncesto"
             description = "Torneo local"
             location = "Polideportivo"
+            eventDateTime = "2026-12-31T20:00:00"
             deporte = "BALONCESTO"
         }
         
@@ -257,6 +259,7 @@ if ($token1) {
             title = "Partido Actualizado"
             description = "Partido actualizado"
             location = "Nuevo Parque"
+            eventDateTime = "2026-12-31T19:00:00"
             deporte = "FUTBOL"
         }
         
@@ -268,7 +271,7 @@ if ($token1) {
             $results += $result
         }
         
-        $result = Test-Endpoint -Method "DELETE" -Url "$baseUrl/deleteEvent?id=$eventId1" -Token $token1 -Description "DELETE /deleteEvent - Eliminar evento (creador)"
+        $result = Test-Endpoint -Method "DELETE" -Url "$baseUrl/deleteEvent/$eventId1" -Token $token1 -Description "DELETE /deleteEvent/{id} - Eliminar evento (creador)"
         $results += $result
     }
 } else {

@@ -33,7 +33,4 @@ public class SportEntity {
 
     @ManyToMany(mappedBy = "sport")
     private Set<UserEntity> user;
-
-    @NotNull
-    private Set<Integer> maxPlayers;
 }

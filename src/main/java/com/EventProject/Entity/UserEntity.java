@@ -7,18 +7,18 @@ import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 
-import com.fasterxml.jackson.annotation.JsonManagedReference;
-
-
+import java.util.HashSet;
 import java.util.Set;
 
 /**
  * Entidad JPA que representa un usuario en base de datos.
- * Almacena datos de login, rol y relaciones con eventos (creados, en los que participa, deportes).
+ * equals/hashCode solo por id para evitar lazy load en colecciones al usarse en Sets (ej. participants).
  */
 @Data
+@EqualsAndHashCode(onlyExplicitlyIncluded = true)
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
@@ -28,6 +28,7 @@ public class UserEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @EqualsAndHashCode.Include
     private Long id;
 
     @NotBlank
@@ -46,13 +47,10 @@ public class UserEntity {
     @Column(unique = true, nullable = true)
     private String googleSub;
 
-    /** Eventos que ha creado este usuario (tabla intermedia user_events). */
-    @OneToMany(fetch = FetchType.EAGER, targetEntity = EventEntity.class,  cascade = CascadeType.ALL)
-    @JoinTable(
-            name = "user_events",
-            joinColumns =  @JoinColumn(name = "user_id"),
-            inverseJoinColumns = @JoinColumn(name = "event_id"))
-    private Set<EventEntity> createdEvents;
+    /** Eventos en los que este usuario participa (se ha unido). Tabla user_events; el creador se identifica por event.creator. */
+    @ManyToMany(mappedBy = "participants", fetch = FetchType.LAZY)
+    @Builder.Default
+    private Set<EventEntity> joinedEvents = new HashSet<>();
 
     /** Rol del usuario (USER, ADMIN) para autorización. */
     @Enumerated(EnumType.STRING)

@@ -11,14 +11,17 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.dao.DataIntegrityViolationException;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 /**
  * Controlador REST de eventos.
- * Pendiente de implementar endpoints (crear, listar, editar, eliminar eventos, etc.).
+ * Incluye visibilidad de usuarios unidos (maxPlayers, joinedCount, participants) en las respuestas.
  */
 @RestController
 public class EventController {
@@ -28,6 +31,35 @@ public class EventController {
     private UserRepository userRepository;
     @Autowired
     private SportRepository sportRepository;
+
+    /**
+     * Mapea EventEntity a EventDTO con visibilidad: maxPlayers, joinedCount (1 creador + participantes), participants.
+     */
+    private EventDTO toEventDTO(EventEntity e) {
+        int max = e.getDeporte() != null ? e.getDeporte().getName().getMaxPlayers() : 0;
+        int joined = 1 + (e.getParticipants() != null ? e.getParticipants().size() : 0);
+        List<ParticipantDTO> list = e.getParticipants() == null ? new ArrayList<>()
+                : e.getParticipants().stream()
+                .map(u -> new ParticipantDTO(u.getId(), u.getUsername()))
+                .collect(Collectors.toList());
+        EventDTO dto = new EventDTO();
+        dto.setId(e.getId());
+        dto.setTitle(e.getTitle());
+        dto.setDescription(e.getDescription());
+        dto.setLocation(e.getLocation());
+        dto.setEventDateTime(e.getEventDateTime());
+        dto.setDeporte(e.getDeporte() != null ? e.getDeporte().getName().name() : null);
+        if (e.getCreator() != null) {
+            dto.setCreator(new CreatorDTO(e.getCreator().getId(), e.getCreator().getUsername(), e.getCreator().getEmail()));
+        } else {
+            dto.setCreator(null);
+        }
+        dto.setMaxPlayers(max);
+        dto.setJoinedCount(joined);
+        dto.setParticipants(list);
+        return dto;
+    }
+
     @PostMapping("/createEvent")
     public ResponseEntity<?> createEvent(@Valid @RequestBody EventDTO eventDTO) {
         
@@ -111,29 +143,44 @@ public class EventController {
                .build();
 
        eventRepository.save(event);
-       return ResponseEntity.ok(event);
+       EventEntity saved = eventRepository.findByIdWithParticipants(event.getId()).orElse(event);
+       return ResponseEntity.ok(toEventDTO(saved));
     }
 
-    //lanzar el endpoint cada vez que añadimos mas caracteres de busqueda en el front
     @GetMapping("/findEvent/{title}")
     public ResponseEntity<?> findEventByTitle(@PathVariable String title) {
         List<EventEntity> list;
         if (title == null || title.isBlank()) {
-            list = (List<EventEntity>) eventRepository.findAll();
+            list = eventRepository.findAllWithParticipants();
         } else {
-            list = eventRepository.findByTitleContainingIgnoreCase(title);
+            list = eventRepository.findByTitleContainingIgnoreCaseWithParticipants(title);
         }
-        return ResponseEntity.ok(list);
+        return ResponseEntity.ok(list.stream().map(this::toEventDTO).collect(Collectors.toList()));
+    }
 
+    @GetMapping("/findAllEvents")
+    public ResponseEntity<?> findAllEvents() {
+        List<EventEntity> events = eventRepository.findAllWithParticipants();
+        return ResponseEntity.ok(events.stream().map(this::toEventDTO).collect(Collectors.toList()));
     }
 
     /**
-     * Obtiene todos los eventos.
+     * Eventos en los que el usuario de la sesión se ha unido como participante.
      */
-    @GetMapping("/findAllEvents")
-    public ResponseEntity<?> findAllEvents() {
-        List<EventEntity> events = (List<EventEntity>) eventRepository.findAll();
-        return ResponseEntity.ok(events);
+    @GetMapping("/events/joined")
+    public ResponseEntity<?> getEventsJoinedByCurrentUser() {
+        org.springframework.security.core.Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !authentication.isAuthenticated()) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("No autenticado");
+        }
+        String username = authentication.getName();
+        if (username == null || username.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Username no disponible");
+        }
+        UserEntity user = userRepository.findFirstByUsername(username)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        List<EventEntity> events = eventRepository.findByParticipantsContainingWithDetails(user);
+        return ResponseEntity.ok(events.stream().map(this::toEventDTO).collect(Collectors.toList()));
     }
 
     //obtiene los datos previos del evento y realiza el update
@@ -164,13 +211,11 @@ public class EventController {
         UserEntity currentUser = userRepository.findFirstByUsername(username)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
-        // Verificar que el evento existe
-        Optional<EventEntity> eventOpt = eventRepository.findById(Long.valueOf(id));
+        Optional<EventEntity> eventOpt = eventRepository.findByIdWithParticipants(Long.valueOf(id));
         if (eventOpt.isEmpty()) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
                     .body("Event not found");
         }
-
         EventEntity existingEvent = eventOpt.get();
         
         // Validar que solo el creador puede actualizar el evento
@@ -229,16 +274,61 @@ public class EventController {
                 .description(eventDTO.getDescription())
                 .location(eventDTO.getLocation())
                 .eventDateTime(eventDateTime)
-                .creator(existingEvent.getCreator()) // Mantener el creador original
+                .creator(existingEvent.getCreator())
                 .deporte(sport)
+                .participants(existingEvent.getParticipants() != null ? existingEvent.getParticipants() : new java.util.HashSet<>())
                 .build();
 
-        return ResponseEntity.ok(eventRepository.save(eventUpdated));
+        EventEntity saved = eventRepository.save(eventUpdated);
+        EventEntity withParticipants = eventRepository.findByIdWithParticipants(saved.getId()).orElse(saved);
+        return ResponseEntity.ok(toEventDTO(withParticipants));
     }
 
-    //se realizara borrado de eventos propios, comprobando por creador y sesion
-    @DeleteMapping("/deleteEvent")
-    public ResponseEntity<?> deleteEvent(@RequestParam String id) {
+    /**
+     * Unirse a un evento. El creador no se añade a participants (opción A); cuenta como unido por defecto.
+     */
+    @PostMapping("/event/join/{eventId}")
+    public ResponseEntity<?> joinEvent(@PathVariable Long eventId) {
+        org.springframework.security.core.Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !authentication.isAuthenticated()) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("No autenticado");
+        }
+        String username = authentication.getName();
+        if (username == null || username.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Username no disponible");
+        }
+        UserEntity user = userRepository.findFirstByUsername(username)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        Optional<EventEntity> eventOpt = eventRepository.findByIdWithParticipants(eventId);
+        if (eventOpt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Evento no encontrado");
+        }
+        EventEntity event = eventOpt.get();
+        if (event.getCreator().getId().equals(user.getId())) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("El creador ya está en el evento");
+        }
+        boolean alreadyJoined = event.getParticipants().stream().anyMatch(p -> p.getId().equals(user.getId()));
+        if (alreadyJoined) {
+            EventEntity current = eventRepository.findByIdWithParticipants(eventId).orElse(event);
+            return ResponseEntity.ok(toEventDTO(current));
+        }
+        int maxPlayers = event.getDeporte() != null ? event.getDeporte().getName().getMaxPlayers() : Integer.MAX_VALUE;
+        int joined = 1 + event.getParticipants().size();
+        if (joined >= maxPlayers) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("El evento está completo (" + maxPlayers + " plazas)");
+        }
+        try {
+            event.getParticipants().add(user);
+            eventRepository.save(event);
+        } catch (DataIntegrityViolationException e) {
+            // Ya estaba en la tabla (doble petición o race): devolver estado actual
+        }
+        EventEntity updated = eventRepository.findByIdWithParticipants(eventId).orElse(event);
+        return ResponseEntity.ok(toEventDTO(updated));
+    }
+
+    @DeleteMapping("/deleteEvent/{id}")
+    public ResponseEntity<?> deleteEvent(@PathVariable String id) {
         
         // Verificar que hay autenticación en el contexto
         org.springframework.security.core.Authentication authentication = SecurityContextHolder.getContext().getAuthentication();

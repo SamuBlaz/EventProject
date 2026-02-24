@@ -1,28 +1,24 @@
 package com.EventProject.Entity;
 
-
-import com.fasterxml.jackson.annotation.JsonBackReference;
-import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
 public class EventDTO {
 
+    private Long id;
     @NotBlank
     private String title;
-
     @NotBlank
     private String description;
-
     @NotBlank
     private String location;
 
@@ -33,9 +29,13 @@ public class EventDTO {
     /** Nombre del deporte como string (valores del enum ESport: FUTBOL, BALONCESTO, etc.) */
     private String deporte;
 
-    private UserEntity creator;
+    /** Creador del evento (solo id, username, email). */
+    private CreatorDTO creator;
 
-
-
-
+    /** Máximo de jugadores (del deporte). Solo en respuesta. */
+    private Integer maxPlayers;
+    /** Usuarios unidos = 1 (creador) + participantes. Solo en respuesta. */
+    private Integer joinedCount;
+    /** Lista de usuarios que se han unido (no incluye al creador). Solo en respuesta. */
+    private List<ParticipantDTO> participants;
 }

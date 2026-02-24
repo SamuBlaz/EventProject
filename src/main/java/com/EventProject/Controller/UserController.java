@@ -46,18 +46,33 @@ public class UserController {
                 .build();
 
         userRepository.save(user);
-        return ResponseEntity.ok(user);
+        Map<String, Object> userResponse = new HashMap<>();
+        userResponse.put("id", user.getId());
+        userResponse.put("username", user.getUsername());
+        userResponse.put("email", user.getEmail());
+        userResponse.put("role", user.getRole() != null ? user.getRole().name() : null);
+        return ResponseEntity.ok(userResponse);
     }
 
     @GetMapping("/findUser/{username}")
     public ResponseEntity<?> findUserByUsername(@PathVariable String username) {
         List<UserEntity> list;
-    if (username == null || username.isBlank()) {
-        list = (List<UserEntity>) userRepository.findAll();
-    } else {
-        list = userRepository.findByUsernameContainingIgnoreCase(username);
-    }
-    return ResponseEntity.ok(list);
+        if (username == null || username.isBlank()) {
+            list = (List<UserEntity>) userRepository.findAll();
+        } else {
+            list = userRepository.findByUsernameContainingIgnoreCase(username);
+        }
+        List<Map<String, Object>> result = list.stream()
+                .map(u -> {
+                    Map<String, Object> m = new HashMap<>();
+                    m.put("id", u.getId());
+                    m.put("username", u.getUsername());
+                    m.put("email", u.getEmail());
+                    m.put("role", u.getRole() != null ? u.getRole().name() : null);
+                    return m;
+                })
+                .collect(Collectors.toList());
+        return ResponseEntity.ok(result);
     }
 
     /**
@@ -66,7 +81,17 @@ public class UserController {
     @GetMapping("/findAllUsers")
     public ResponseEntity<?> findAllUsers() {
         List<UserEntity> users = (List<UserEntity>) userRepository.findAll();
-        return ResponseEntity.ok(users);
+        List<Map<String, Object>> result = users.stream()
+                .map(u -> {
+                    Map<String, Object> m = new HashMap<>();
+                    m.put("id", u.getId());
+                    m.put("username", u.getUsername());
+                    m.put("email", u.getEmail());
+                    m.put("role", u.getRole() != null ? u.getRole().name() : null);
+                    return m;
+                })
+                .collect(Collectors.toList());
+        return ResponseEntity.ok(result);
     }
 
     @PutMapping("/updateUser/{id}")
@@ -80,14 +105,19 @@ public class UserController {
                 .build();
 
         UserEntity savedUser = userRepository.save(userUpdated);
-        
-        // Generar nuevo token JWT
+
         String newToken = jwtUtils.generateToken(savedUser.getUsername());
-        
+
+        Map<String, Object> userMap = new HashMap<>();
+        userMap.put("id", savedUser.getId());
+        userMap.put("username", savedUser.getUsername());
+        userMap.put("email", savedUser.getEmail());
+        userMap.put("role", savedUser.getRole() != null ? savedUser.getRole().name() : null);
+
         Map<String, Object> response = new HashMap<>();
-        response.put("user", savedUser);
+        response.put("user", userMap);
         response.put("token", newToken);
-        
+
         return ResponseEntity.ok(response);
     }
 

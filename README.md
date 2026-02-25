@@ -4,6 +4,8 @@ Aplicación Spring Boot para gestionar eventos deportivos: creación, búsqueda,
 
 ## Estructura del código
 
+##prueba para git y agente
+
 | Paquete / clase | Descripción |
 |-----------------|-------------|
 | **EventProjectApplication** | Punto de entrada; habilita scheduling (limpieza de eventos pasados). |

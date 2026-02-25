@@ -15,6 +15,10 @@ import java.util.Set;
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
+/**
+ * Entidad JPA que representa un deporte.
+ * El nombre es un valor del enum {@link ESport}; el máximo de jugadores se obtiene de {@link ESport#getMaxPlayers()}.
+ */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor

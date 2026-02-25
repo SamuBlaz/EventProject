@@ -54,6 +54,7 @@ public class UserController {
         return ResponseEntity.ok(userResponse);
     }
 
+    /** Busca usuarios por nombre; si username está vacío, devuelve todos. Respuesta: lista de mapas (id, username, email, role). */
     @GetMapping("/findUser/{username}")
     public ResponseEntity<?> findUserByUsername(@PathVariable String username) {
         List<UserEntity> list;
@@ -94,6 +95,7 @@ public class UserController {
         return ResponseEntity.ok(result);
     }
 
+    /** Actualiza un usuario por id; devuelve el usuario actualizado y un nuevo JWT. */
     @PutMapping("/updateUser/{id}")
     public ResponseEntity<?> updateUser(@PathVariable String id, @Valid @RequestBody UserDTO userDTO) {
         UserEntity userUpdated = UserEntity.builder()

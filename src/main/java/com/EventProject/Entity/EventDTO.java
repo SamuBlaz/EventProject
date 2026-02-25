@@ -9,6 +9,10 @@ import lombok.NoArgsConstructor;
 import java.time.LocalDateTime;
 import java.util.List;
 
+/**
+ * DTO para crear/actualizar eventos y para respuestas de la API.
+ * Incluye maxPlayers, joinedCount y participants en las respuestas (solo lectura).
+ */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor

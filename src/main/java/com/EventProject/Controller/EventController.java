@@ -60,6 +60,7 @@ public class EventController {
         return dto;
     }
 
+    /** Crea un evento; el usuario autenticado queda como creador. Valida título, descripción, ubicación, eventDateTime y deporte. */
     @PostMapping("/createEvent")
     public ResponseEntity<?> createEvent(@Valid @RequestBody EventDTO eventDTO) {
         
@@ -147,6 +148,7 @@ public class EventController {
        return ResponseEntity.ok(toEventDTO(saved));
     }
 
+    /** Lista eventos; si title no está vacío, filtra por título (insensible a mayúsculas). */
     @GetMapping("/findEvent/{title}")
     public ResponseEntity<?> findEventByTitle(@PathVariable String title) {
         List<EventEntity> list;
@@ -158,6 +160,7 @@ public class EventController {
         return ResponseEntity.ok(list.stream().map(this::toEventDTO).collect(Collectors.toList()));
     }
 
+    /** Devuelve todos los eventos con participantes y creador cargados. */
     @GetMapping("/findAllEvents")
     public ResponseEntity<?> findAllEvents() {
         List<EventEntity> events = eventRepository.findAllWithParticipants();
@@ -183,8 +186,7 @@ public class EventController {
         return ResponseEntity.ok(events.stream().map(this::toEventDTO).collect(Collectors.toList()));
     }
 
-    //obtiene los datos previos del evento y realiza el update
-    // modificando esos datos(esto sobreescribe el evento)
+    /** Actualiza un evento por id; solo el creador puede hacerlo. Sobrescribe título, descripción, ubicación, eventDateTime y opcionalmente deporte. */
     @PutMapping("/updateEvent/{id}")
     public ResponseEntity<?> updateEvent(@PathVariable String id, @Valid @RequestBody EventDTO eventDTO) {
         
@@ -327,6 +329,40 @@ public class EventController {
         return ResponseEntity.ok(toEventDTO(updated));
     }
 
+    /**
+     * Salir de un evento (solo participantes; el creador no está en participants).
+     * El front no muestra el botón al creador ni a quien no se ha unido.
+     */
+    @DeleteMapping("/event/leave/{eventId}")
+    public ResponseEntity<?> leaveEvent(@PathVariable Long eventId) {
+        org.springframework.security.core.Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !authentication.isAuthenticated()) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("No autenticado");
+        }
+        String username = authentication.getName();
+        if (username == null || username.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Username no disponible");
+        }
+        UserEntity user = userRepository.findFirstByUsername(username)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        Optional<EventEntity> eventOpt = eventRepository.findByIdWithParticipants(eventId);
+        if (eventOpt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Evento no encontrado");
+        }
+        EventEntity event = eventOpt.get();
+        if (event.getCreator().getId().equals(user.getId())) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("El creador no puede salir del evento por este endpoint");
+        }
+        boolean wasParticipant = event.getParticipants().removeIf(p -> p.getId().equals(user.getId()));
+        if (!wasParticipant) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("No estás unido a este evento");
+        }
+        eventRepository.save(event);
+        EventEntity updated = eventRepository.findByIdWithParticipants(eventId).orElse(event);
+        return ResponseEntity.ok(toEventDTO(updated));
+    }
+
+    /** Elimina un evento por id; solo el creador puede eliminarlo. */
     @DeleteMapping("/deleteEvent/{id}")
     public ResponseEntity<?> deleteEvent(@PathVariable String id) {
         

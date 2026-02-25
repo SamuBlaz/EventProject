@@ -339,6 +339,17 @@ Unirse a un evento. El usuario autenticado se añade a participantes (no se pued
 
 ---
 
+### DELETE `/event/leave/{eventId}` (protegido)
+Salir de un evento. Solo aplica a usuarios que están en `participants` (el creador no está en participants). En el front no mostrar el botón al creador ni a quien no se ha unido.
+
+**Request:** Sin body. Path: `eventId` (Long). Ej. `DELETE /event/leave/1`
+
+**Response 200:** EventDTO actualizado (joinedCount y participants sin el usuario que salió).
+
+**Errores:** `400` (no estás unido, o eres el creador), `404` (evento no encontrado), `403` (no autenticado).
+
+---
+
 ### DELETE `/deleteEvent/{id}` (protegido)
 Eliminar evento. Solo el creador puede eliminarlo. Id en la ruta.
 

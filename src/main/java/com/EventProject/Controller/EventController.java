@@ -13,7 +13,9 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.dao.DataIntegrityViolationException;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -164,6 +166,66 @@ public class EventController {
     @GetMapping("/findAllEvents")
     public ResponseEntity<?> findAllEvents() {
         List<EventEntity> events = eventRepository.findAllWithParticipants();
+        return ResponseEntity.ok(events.stream().map(this::toEventDTO).collect(Collectors.toList()));
+    }
+
+    /**
+     * Lista eventos filtrando por la fecha de celebración (día completo).
+     * Parámetro `date` en formato ISO `yyyy-MM-dd` (ej: 2026-03-04).
+     */
+    @GetMapping("/events/byDate")
+    public ResponseEntity<?> findEventsByDate(@RequestParam("date") String date) {
+        if (date == null || date.isBlank()) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body("El parámetro 'date' es obligatorio (formato yyyy-MM-dd)");
+        }
+        LocalDate localDate;
+        try {
+            localDate = LocalDate.parse(date);
+        } catch (DateTimeParseException ex) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body("Formato de fecha inválido. Use yyyy-MM-dd, por ejemplo: 2026-03-04");
+        }
+
+        LocalDateTime start = localDate.atStartOfDay();
+        LocalDateTime end = start.plusDays(1);
+
+        List<EventEntity> events = eventRepository.findByEventDateTimeBetweenWithParticipants(start, end);
+        return ResponseEntity.ok(events.stream().map(this::toEventDTO).collect(Collectors.toList()));
+    }
+
+    /**
+     * Lista eventos filtrando por uno o varios deportes.
+     * Parámetro `sports` (repetible) con valores del enum ESport, por ejemplo:
+     * /events/bySport?sports=FUTBOL&sports=PADEL
+     * Si no se envía ningún deporte, devuelve todos los eventos.
+     */
+    @GetMapping("/events/bySport")
+    public ResponseEntity<?> findEventsBySport(@RequestParam(name = "sports", required = false) List<String> sports) {
+        if (sports == null || sports.isEmpty()) {
+            List<EventEntity> all = eventRepository.findAllWithParticipants();
+            return ResponseEntity.ok(all.stream().map(this::toEventDTO).collect(Collectors.toList()));
+        }
+
+        List<ESport> sportEnums = new ArrayList<>();
+        for (String s : sports) {
+            if (s == null || s.isBlank()) {
+                continue;
+            }
+            try {
+                sportEnums.add(ESport.valueOf(s.toUpperCase()));
+            } catch (IllegalArgumentException ex) {
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                        .body("Deporte inválido: " + s + ". Valores válidos: FUTBOL, BALONCESTO, FUTBOL_SALA, PADEL, TENIS, GIMNASIO");
+            }
+        }
+
+        if (sportEnums.isEmpty()) {
+            List<EventEntity> all = eventRepository.findAllWithParticipants();
+            return ResponseEntity.ok(all.stream().map(this::toEventDTO).collect(Collectors.toList()));
+        }
+
+        List<EventEntity> events = eventRepository.findByDeporteNameInWithParticipants(sportEnums);
         return ResponseEntity.ok(events.stream().map(this::toEventDTO).collect(Collectors.toList()));
     }
 

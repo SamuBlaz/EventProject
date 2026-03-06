@@ -56,11 +56,7 @@ public class AuthController {
 
         Map<String, Object> response = new HashMap<>();
         response.put("token", jwt);
-        response.put("user", Map.of(
-                "id", user.getId(),
-                "username", user.getUsername(),
-                "email", user.getEmail()
-        ));
+        response.put("user", buildUserMap(user));
 
         return ResponseEntity.ok(response);
     }
@@ -112,12 +108,21 @@ public class AuthController {
 
         Map<String, Object> response = new HashMap<>();
         response.put("token", newToken);
-        response.put("user", Map.of(
-                "id", user.getId(),
-                "username", user.getUsername(),
-                "email", user.getEmail()
-        ));
+        response.put("user", buildUserMap(user));
 
         return ResponseEntity.ok(response);
+    }
+
+    private Map<String, Object> buildUserMap(UserEntity user) {
+        Map<String, Object> m = new HashMap<>();
+        m.put("id", user.getId());
+        m.put("username", user.getUsername());
+        m.put("email", user.getEmail());
+        m.put("firstName", user.getFirstName());
+        m.put("lastName", user.getLastName());
+        m.put("avatarUrl", user.getAvatarUrl());
+        m.put("bio", user.getBio());
+        m.put("location", user.getLocation());
+        return m;
     }
 }

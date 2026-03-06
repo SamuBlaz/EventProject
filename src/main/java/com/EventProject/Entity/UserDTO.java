@@ -3,6 +3,7 @@ package com.EventProject.Entity;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -30,6 +31,21 @@ public class UserDTO {
 
     @NotBlank
     private String role;
+
+    @Size(max = 50)
+    private String firstName;
+
+    @Size(max = 50)
+    private String lastName;
+
+    @Size(max = 500)
+    private String avatarUrl;
+
+    @Size(max = 300)
+    private String bio;
+
+    @Size(max = 100)
+    private String location;
 
     private Set<String> createdEvents;
 

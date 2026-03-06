@@ -59,13 +59,13 @@ public class GoogleIdTokenService {
             GoogleIdToken.Payload payload = idToken.getPayload();
             String googleSub = payload.getSubject();
             String email = payload.getEmail();
+            String givenName = (String) payload.get("given_name");
+            String familyName = (String) payload.get("family_name");
             String name = (String) payload.get("name");
             if (name == null || name.isBlank()) {
-                name = (String) payload.get("given_name");
+                name = givenName != null ? givenName : (email != null ? email.substring(0, email.indexOf('@')) : "user");
             }
-            if (name == null || name.isBlank()) {
-                name = email != null ? email.substring(0, email.indexOf('@')) : "user";
-            }
+            String pictureUrl = (String) payload.get("picture");
 
             // Buscar por googleSub primero (usuario que ya inició sesión con Google antes)
             Optional<UserEntity> existingBySub = userRepository.findByGoogleSub(googleSub);
@@ -92,6 +92,9 @@ public class GoogleIdTokenService {
                     .password(passwordEncoder.encode(UUID.randomUUID().toString()))
                     .googleSub(googleSub)
                     .role(ERole.USER)
+                    .firstName(givenName)
+                    .lastName(familyName)
+                    .avatarUrl(pictureUrl)
                     .build();
             return Optional.of(userRepository.save(newUser));
 

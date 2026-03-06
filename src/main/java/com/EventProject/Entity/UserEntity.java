@@ -43,6 +43,26 @@ public class UserEntity {
     @NotBlank
     private String password;
 
+    /** Nombre (perfil básico). */
+    @Column(length = 50)
+    private String firstName;
+
+    /** Apellido (perfil básico). */
+    @Column(length = 50)
+    private String lastName;
+
+    /** URL de la foto de perfil (p. ej. desde Google). */
+    @Column(length = 500)
+    private String avatarUrl;
+
+    /** Breve descripción del usuario. */
+    @Column(length = 300)
+    private String bio;
+
+    /** Ciudad o zona (para filtrar eventos cercanos). */
+    @Column(length = 100)
+    private String location;
+
     /** ID único de Google (sub del ID Token). Usado para login OAuth2 / Sign-in con Google. Null si el usuario se registró solo con email/contraseña. */
     @Column(unique = true, nullable = true)
     private String googleSub;

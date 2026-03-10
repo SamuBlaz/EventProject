@@ -3,6 +3,7 @@ package com.EventProject.Controller;
 import com.EventProject.Entity.*;
 import com.EventProject.repository.UserRepository;
 import com.EventProject.Security.Jwt.JwtUtils;
+import com.EventProject.Service.EmailService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -29,6 +30,8 @@ public class UserController {
     private UserRepository userRepository;
     @Autowired
     private JwtUtils jwtUtils;
+    @Autowired
+    private EmailService emailService;
 
     /**
      * Crea un nuevo usuario a partir del DTO.
@@ -50,6 +53,7 @@ public class UserController {
                 .build();
 
         userRepository.save(user);
+        emailService.sendWelcomeEmail(user);
         return ResponseEntity.ok(toUserMap(user));
     }
 

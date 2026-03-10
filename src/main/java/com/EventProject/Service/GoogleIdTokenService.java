@@ -29,10 +29,12 @@ public class GoogleIdTokenService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final EmailService emailService;
 
-    public GoogleIdTokenService(UserRepository userRepository, PasswordEncoder passwordEncoder) {
+    public GoogleIdTokenService(UserRepository userRepository, PasswordEncoder passwordEncoder, EmailService emailService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
+        this.emailService = emailService;
     }
 
     /**
@@ -96,7 +98,9 @@ public class GoogleIdTokenService {
                     .lastName(familyName)
                     .avatarUrl(pictureUrl)
                     .build();
-            return Optional.of(userRepository.save(newUser));
+            newUser = userRepository.save(newUser);
+            emailService.sendWelcomeEmail(newUser);
+            return Optional.of(newUser);
 
         } catch (Exception e) {
             log.error("Error verificando ID Token de Google: {}", e.getMessage());

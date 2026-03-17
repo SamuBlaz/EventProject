@@ -10,6 +10,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 
+import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -82,6 +83,13 @@ public class UserEntity {
             joinColumns = @JoinColumn(name = "user_id"), // Columna para la clave foránea de user
             inverseJoinColumns = @JoinColumn(name = "sport_id"))// Columna para la clave foránea de sport
     private Set<SportEntity> sport;
+
+    /** Token de reseteo de contraseña (un solo uso). */
+    @Column(length = 100)
+    private String passwordResetToken;
+
+    /** Fecha/hora de expiración del token de reseteo. */
+    private LocalDateTime passwordResetExpiresAt;
 
 
 }

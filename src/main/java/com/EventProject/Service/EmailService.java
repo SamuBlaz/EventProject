@@ -59,4 +59,43 @@ public class EmailService {
             log.error("Error enviando email de bienvenida a {}: {}", to, e.getMessage());
         }
     }
+
+    /**
+     * Envía un correo con el enlace/token para restablecer la contraseña.
+     * No revela si el usuario existe o no; se debe llamar solo cuando ya se ha comprobado la existencia.
+     */
+    @Async
+    public void sendPasswordResetEmail(UserEntity user, String token) {
+        if (user == null || user.getEmail() == null || user.getEmail().isBlank() || token == null || token.isBlank()) {
+            return;
+        }
+        String to = user.getEmail().trim();
+        String displayName = (user.getFirstName() != null && !user.getFirstName().isBlank())
+                ? user.getFirstName()
+                : (user.getUsername() != null ? user.getUsername() : "Usuario");
+
+        String subject = "Restablece tu contraseña en EventProject";
+
+        // Enlace genérico; cámbialo por la URL real de tu frontend
+        String resetLink = "https://tu-frontend/reset-password?token=" + token;
+
+        String body = "Hola, " + displayName + ",\n\n"
+                + "Hemos recibido una solicitud para restablecer la contraseña de tu cuenta en EventProject.\n"
+                + "Si tú hiciste esta solicitud, puedes establecer una nueva contraseña usando este enlace:\n\n"
+                + resetLink + "\n\n"
+                + "Si no has solicitado el cambio, puedes ignorar este correo.\n\n"
+                + "Este enlace caduca en aproximadamente 1 hora.";
+
+        try {
+            SimpleMailMessage message = new SimpleMailMessage();
+            message.setFrom(fromAddress);
+            message.setTo(to);
+            message.setSubject(subject);
+            message.setText(body);
+            mailSender.send(message);
+            log.debug("Email de reseteo de contraseña enviado a {}", to);
+        } catch (Exception e) {
+            log.error("Error enviando email de reseteo de contraseña a {}: {}", to, e.getMessage());
+        }
+    }
 }

@@ -76,8 +76,8 @@ public class EmailService {
 
         String subject = "Restablece tu contraseña en EventProject";
 
-        // Enlace genérico; cámbialo por la URL real de tu frontend
-        String resetLink = "https://tu-frontend/reset-password?token=" + token;
+        // Página servida por este backend (src/main/resources/static)
+        String resetLink = "http://localhost:8080/reset-password.html?token=" + token;
 
         String body = "Hola, " + displayName + ",\n\n"
                 + "Hemos recibido una solicitud para restablecer la contraseña de tu cuenta en EventProject.\n"

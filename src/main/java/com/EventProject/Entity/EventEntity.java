@@ -49,6 +49,9 @@ public class EventEntity {
     @NotNull
     private LocalDateTime eventDateTime;
 
+    @NotNull
+    private Integer maxPlayers;
+
     @ManyToOne
     @JoinColumn(name = "sport_id", nullable = false)
     private SportEntity deporte;

@@ -82,21 +82,18 @@ public class UserController {
 
     /** Actualiza un usuario por id; devuelve el usuario actualizado y un nuevo JWT. Campos de perfil opcionales: si no se envían se mantienen. */
     @PutMapping("/updateUser/{id}")
-    public ResponseEntity<?> updateUser(@PathVariable String id, @Valid @RequestBody UserDTO userDTO) {
+    public ResponseEntity<?> updateUser(@PathVariable String id, @Valid @RequestBody UserUpdateDTO userUpdateDTO) {
         UserEntity existing = userRepository.findById(Long.valueOf(id))
                 .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
 
-        existing.setUsername(userDTO.getUsername());
-        existing.setEmail(userDTO.getEmail());
-        if (userDTO.getPassword() != null && !userDTO.getPassword().isBlank()) {
-            existing.setPassword(passwordEncoder.encode(userDTO.getPassword()));
-        }
-        existing.setRole(ERole.valueOf(userDTO.getRole()));
-        if (userDTO.getFirstName() != null) existing.setFirstName(userDTO.getFirstName());
-        if (userDTO.getLastName() != null) existing.setLastName(userDTO.getLastName());
-        if (userDTO.getAvatarUrl() != null) existing.setAvatarUrl(userDTO.getAvatarUrl());
-        if (userDTO.getBio() != null) existing.setBio(userDTO.getBio());
-        if (userDTO.getLocation() != null) existing.setLocation(userDTO.getLocation());
+        existing.setUsername(userUpdateDTO.getUsername());
+        existing.setEmail(userUpdateDTO.getEmail());
+        
+        if (userUpdateDTO.getFirstName() != null) existing.setFirstName(userUpdateDTO.getFirstName());
+        if (userUpdateDTO.getLastName() != null) existing.setLastName(userUpdateDTO.getLastName());
+        if (userUpdateDTO.getAvatarUrl() != null) existing.setAvatarUrl(userUpdateDTO.getAvatarUrl());
+        if (userUpdateDTO.getBio() != null) existing.setBio(userUpdateDTO.getBio());
+        if (userUpdateDTO.getLocation() != null) existing.setLocation(userUpdateDTO.getLocation());
 
         UserEntity savedUser = userRepository.save(existing);
         String newToken = jwtUtils.generateToken(savedUser.getUsername());

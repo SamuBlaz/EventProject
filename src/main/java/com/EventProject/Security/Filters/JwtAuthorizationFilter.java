@@ -42,9 +42,11 @@ public class JwtAuthorizationFilter extends OncePerRequestFilter {
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String requestURI = request.getRequestURI();
-        boolean shouldNotFilter = requestURI.equals("/login") || 
-                                  requestURI.equals("/createUser") || 
-                                  requestURI.startsWith("/api/auth/");
+        boolean shouldNotFilter = requestURI.equals("/login") ||
+                                  requestURI.equals("/createUser") ||
+                                  requestURI.startsWith("/api/auth/") ||
+                                  requestURI.startsWith("/api/password/") ||
+                                  requestURI.equals("/reset-password.html");
         
         log.debug("shouldNotFilter para {}: {}", requestURI, shouldNotFilter);
         

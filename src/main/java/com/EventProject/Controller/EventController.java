@@ -141,6 +141,7 @@ public class EventController {
                .description(eventDTO.getDescription())
                .location(eventDTO.getLocation())
                .eventDateTime(eventDTO.getEventDateTime())
+               .maxPlayers(eventDTO.getMaxPlayers())
                .deporte(sport)
                .creator(creator)
                .build();

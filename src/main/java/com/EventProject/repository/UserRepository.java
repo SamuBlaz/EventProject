@@ -28,6 +28,6 @@ public interface UserRepository extends CrudRepository<UserEntity, Long> {
 
     /** Busca un usuario por token de reseteo de contraseña. */
     Optional<UserEntity> findByPasswordResetToken(String passwordResetToken);
-
+    
 }
 

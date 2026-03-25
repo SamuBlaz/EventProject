@@ -52,6 +52,8 @@ public class SecurityConfig {
                     auth.requestMatchers("/api/auth/**").permitAll();
                     auth.requestMatchers("/api/password/**").permitAll();
                     auth.requestMatchers("/login").permitAll();
+                    // Página estática para reset de contraseña (se abre desde el email)
+                    auth.requestMatchers("/reset-password.html").permitAll();
                     auth.anyRequest().authenticated();
                 })
                 .sessionManagement(session -> {

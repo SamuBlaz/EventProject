@@ -4,6 +4,7 @@ package com.EventProject.Security;
 import com.EventProject.Security.Filters.JwtAuthenticationFilter;
 import com.EventProject.Security.Filters.JwtAuthorizationFilter;
 import com.EventProject.Security.Jwt.JwtUtils;
+import com.EventProject.Security.RateLimit.RateLimitFilter;
 import com.EventProject.Service.UserDetailsServiceImpl;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
@@ -32,6 +33,8 @@ public class SecurityConfig {
     JwtUtils jwtUtils;
     @Autowired
     JwtAuthorizationFilter  AuthorizationFilter;
+    @Autowired
+    RateLimitFilter rateLimitFilter;
 
     /**
      * Define la cadena de seguridad HTTP: desactiva CSRF, permite /api/user/createUser sin login,
@@ -59,6 +62,7 @@ public class SecurityConfig {
                 .sessionManagement(session -> {
                     session.sessionCreationPolicy(SessionCreationPolicy.STATELESS);
                 })
+                .addFilterBefore(rateLimitFilter, UsernamePasswordAuthenticationFilter.class)
                 // El filtro de autorización debe ejecutarse ANTES del filtro de autenticación
                 // para validar tokens JWT en todas las peticiones protegidas
                 .addFilterBefore(AuthorizationFilter, UsernamePasswordAuthenticationFilter.class)

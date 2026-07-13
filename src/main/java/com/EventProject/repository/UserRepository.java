@@ -1,6 +1,6 @@
 package com.EventProject.repository;
 
-import com.EventProject.Entity.UserEntity;
+import com.EventProject.entity.UserEntity;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Repository;
 

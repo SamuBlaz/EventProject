@@ -1,8 +1,8 @@
 package com.EventProject.repository;
 
-import com.EventProject.Entity.ESport;
-import com.EventProject.Entity.EventEntity;
-import com.EventProject.Entity.UserEntity;
+import com.EventProject.enums.ESport;
+import com.EventProject.entity.EventEntity;
+import com.EventProject.entity.UserEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;

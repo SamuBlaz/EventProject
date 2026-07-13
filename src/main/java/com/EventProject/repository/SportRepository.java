@@ -1,7 +1,7 @@
 package com.EventProject.repository;
 
-import com.EventProject.Entity.ESport;
-import com.EventProject.Entity.SportEntity;
+import com.EventProject.enums.ESport;
+import com.EventProject.entity.SportEntity;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Repository;
 
